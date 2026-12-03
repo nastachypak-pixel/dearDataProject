@@ -1,40 +1,85 @@
+Table myData;
+boolean isNight = false;
+int modeAplha = 255;
 
 void setup() {
-  size (1000, 1000);
+  size(750, 750);
+  myData = loadTable("DearDataProject.csv", "header");
 }
 
 void draw() {
-  fill(255, 0, 0);
-  drawHouse(100, 300, 1.0);
-  drawHouse(300, 325, 0.5);
-  drawHouse(500, 325, 1.5);
+  if (isNight) {
+    background(20);
+  } else {
+    background(220);
+  }
+
+  drawGrid();
+}
+void keyPressed() {
+  if (key == 'n') {
+    isNight = true;
+  }
+
+  if (key == 'd') {
+    isNight = false;
+  }
 }
 
-void drawHouse(float x1, float y1, float size) {
+boolean isNightData(TableRow dataRow) {
+  String time = dataRow.getString("Time");
+  time = time.substring(0, 2);
+  int hour = Integer.parseInt(time);
+  if (hour >= 22 ||hour< 7) {
+    return true;
+  } else return false;
+}
 
-  float roofWidth = 100 * size;
-  float roofHeight = 75 * size;
+void drawGrid() {
+  for (int row = 0; row < 10; row++) {
+    for (int col = 0; col < 10; col++) {
+      int x = 40 + col*75;
+      int y = 20 + row*75;
+      int dataIndex = (row * 10) + col;
+      TableRow dataRow = myData.getRow(dataIndex);
+      boolean isNightData = isNightData(dataRow);
+      if ((isNight && isNightData)|| (!isNight && !isNightData)){
+      modeAplha = 255;
+      }else if ((isNight && !isNightData)|| (!isNight && isNightData)){ 
+      modeAplha = 10;
+    }
 
-  float houseWidth = 100 * size;
-  float houseHeight = 100 * size;
+      fill (
+        dataRow.getInt("Top_R"),
+        dataRow.getInt("Top_G"),
+        dataRow.getInt("Top_B"),
+        modeAplha);
+        
+      stroke(
+        dataRow.getInt("Bottom_R"),
+        dataRow.getInt("Bottom_G"),
+        dataRow.getInt("Bottom_B"),
+        modeAplha);
+      strokeWeight(findStrokeWeight(dataRow));
+      circle(x, y, 45);
+      strokeWeight(1);
+      circle(x, y, findMakeUpCircleSize(dataRow));
+    }
+  }
+}
 
-  float x2 = x1 + roofWidth/2;
-  float y2 = y1 - roofHeight;
+int findStrokeWeight(TableRow dataRow) {
+  if (dataRow.getString("Jacket yes/no").equals("Yes")) {
+    return 6;
+  } else {
+    return 4;
+  }
+}
 
-  float x3 = x1 + roofWidth;
-
-  fill	(156,91,42);
-  triangle(x1, y1, x2, y2, x3, y1);
-
-  fill	(242,236,226);
-  rect(x1, y1, houseWidth, houseHeight);
-
-  float doorWidth = houseWidth * 0.35;
-  float doorHeight = houseHeight * 0.5;
-
-  float doorX = x1 + (houseWidth - doorWidth)/2;
-  float doorY = y1 + houseHeight - doorHeight;
-
-  fill 	(43,59,0);
-  rect(doorX, doorY, doorWidth, doorHeight);
+int findMakeUpCircleSize(TableRow dataRow) {
+  if (dataRow.getString("Makeup").equals("Full coverage")) {
+    return 15;
+  } else if (dataRow.getString("Makeup").equals("Light coverage")) {
+    return 8;
+  } else return 0;
 }
